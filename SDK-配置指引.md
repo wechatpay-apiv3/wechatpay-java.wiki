@@ -5,15 +5,35 @@
 
 ## 商户配置
 
-商户配置主要是商户的身份信息。SDK 使用 `Config` 并提供所需信息。
+### 设计
+
+商户配置主要是商户的身份信息，用于构造请求的签名和验证应答的签名。
+
+由于该部分信息非常敏感，不同商户有着处理方式。常见的方案有以下几种：
+
+- （不推荐）私钥部署到业务服务器。
+- 私钥部署在配置系统中，并允许业务服务器访问。
+- （推荐）私钥存储在密钥管理系统中，仅允许中心化的签名服务访问。签名服务为业务服务提供签名、验签服务。
+
+> **Note**
+>
+> 商户 API 私钥是非常敏感的信息，请妥善保管，一定要避免泄漏！
+
+为了适配开发者不同的密钥基础设施，SDK 对商户配置做了抽象。
+
+面向开发者，SDK 使用 `Config` 接受商户配置，并为 HTTP 客户端提供所需信息。
+
+面向底层，将配置抽象成身份认证实体 `Credential` 和应答验证实体 `Validator`。
 
 ### RSAAutoCertificateConfig
 
 ### RSAConfig
 
-最后提醒广大开发者：商户 API 私钥是非常敏感的信息，请妥善保管，一定要避免泄漏！
+
 
 ## 网络配置
+
+### 设计
 
 SDK 使用 [OkHttp](https://square.github.io/okhttp/) 作为底层的 HTTP 客户端。
 
@@ -23,12 +43,12 @@ SDK 使用 [OkHttp](https://square.github.io/okhttp/) 作为底层的 HTTP 客�
 
 目前支持的网络配置项见下表。
 
-|  方法            | 说明    | 默认值 | OkHttp 文档 |
+|  方法            | 说明    | 默认值 | 更多信息 |
 |------------------|--------|----------|--------|
-| readTimeoutMs    |        |  10秒10*1000）        | [OkHttpClient/Builder/readTimeout](https://square.github.io/okhttp/4.x/okhttp/okhttp3/-ok-http-client/-builder/read-timeout/)       |
-| writeTimeoutMs   |        | 10秒(10*1000)         | [OkHttpClient/Builder/writeTimeout](https://square.github.io/okhttp/4.x/okhttp/okhttp3/-ok-http-client/-builder/write-timeout/) |
-| connectTimeoutMs |        | 10秒10*1000）         | [OkHttpClient/Builder/connectTimeout](https://square.github.io/okhttp/4.x/okhttp/okhttp3/-ok-http-client/-builder/connect-timeout/)       |
-| proxy            |        | 无         | [OkHttpClient/Builder/proxy](https://square.github.io/okhttp/4.x/okhttp/okhttp3/-ok-http-client/-builder/proxy/)       |
+| `readTimeoutMs()`    |   设置新连接的默认读超时     |  10*1000(10秒）        | [OkHttpClient/Builder/readTimeout](https://square.github.io/okhttp/4.x/okhttp/okhttp3/-ok-http-client/-builder/read-timeout/)       |
+| `writeTimeoutMs()`   |   设置新连接的默认写超时     | 10*1000(10秒)         | [OkHttpClient/Builder/writeTimeout](https://square.github.io/okhttp/4.x/okhttp/okhttp3/-ok-http-client/-builder/write-timeout/) |
+| `connectTimeoutMs()` |   设置新连接的默认连接超时     | 10*1000(10秒）         | [OkHttpClient/Builder/connectTimeout](https://square.github.io/okhttp/4.x/okhttp/okhttp3/-ok-http-client/-builder/connect-timeout/)       |
+| `proxy()`            |    设置客户端创建的连接时使用的 HTTP 代理    | 无         | [OkHttpClient/Builder/proxy](https://square.github.io/okhttp/4.x/okhttp/okhttp3/-ok-http-client/-builder/proxy/)       |
 
 下面的示例演示了如何使用 OkHttpClient 初始化某个具体的业务 Service。
 
