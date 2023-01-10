@@ -25,11 +25,9 @@
 
 面向底层，将配置抽象成身份认证实体 `Credential` 和应答验证实体 `Validator`。
 
-### RSAAutoCertificateConfig
+### 使用 RSAAutoCertificateConfig
 
-### RSAConfig
-
-
+### 使用 RSAConfig
 
 ## 网络配置
 
@@ -37,7 +35,7 @@
 
 SDK 使用 [OkHttp](https://square.github.io/okhttp/) 作为底层的 HTTP 客户端。
 
-### DefaultHttpClientBuilder
+### 使用 DefaultHttpClientBuilder
 
 如果开发者不熟悉 OkHttp，推荐使用 SDK 封装的 DefaultHttpClientBuilder 来构造 HTTP 客户端。
 
