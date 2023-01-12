@@ -25,13 +25,16 @@
 
 ### 使用 RSAAutoCertificateConfig
 
-我们推荐使用 `RSAAutoCertificateConfig`，使用成本最低，效果更好。因为它提供的定时更新平台证书，消除了微信支付平台证书的人工维护。
+我们推荐使用效果更好，成本更低的 `RSAAutoCertificateConfig`。它包含一个后台线程定时更新证书（目前设计为60分钟），实现了证书下载和过期时的新老证书平滑切换，从而消除了微信支付平台证书的人工维护。
+
+构造 `RSAAutoCertificateConfig` 会执行首次下载。如果首次下载失败，构造将失败，并抛出异常。如果在后续更新时下载失败，则不抛出异常，并继续使用之前的证书。
 
 除了一般的配置方法外，它新增的配置方法见下表。
 
 | 方法       | 说明     |
 | ------------ | ---------- |
 | apiV3Key(String) | APIv3 密钥  |
+| httpClientBuilder() | 见后 |
 
 ```java
 Config config =
@@ -45,13 +48,6 @@ Config config =
 // 以JsapiService为例，使用 config 初始化 service
 JsapiService service = new JsapiService.Builder().config(config).build();
 ```
-
-`RSAAutoCertificateConfig` 通过 `RSAAutoCertificateProvider` 自动下载微信支付平台证书。
-`RSAAutoCertificateProvider` 会启动一个后台线程，定时更新证书（目前设计为60分钟），以实现证书过期时的新老证书平滑切换。
-
-构造 `RSAAutoCertificateConfig` 会执行首次下载。如果首次下载失败，构造将失败，并抛出异常。
-
-如果在后续更新时下载失败，则不抛出异常，并继续使用之前的证书。
 
 ### 使用 RSAConfig
 
