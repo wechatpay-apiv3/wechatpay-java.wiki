@@ -7,25 +7,75 @@
 
 商户配置主要是商户的身份信息，用于构造请求的签名和验证应答的签名。
 
-由于该部分信息非常敏感，不同商户有着处理方式。常见的方案有以下几种：
-
-- （不推荐）私钥部署到业务服务器。
-- 私钥部署在配置系统中，并允许业务服务器访问。
-- （推荐）私钥存储在密钥管理系统中，仅允许中心化的签名服务访问。签名服务为业务服务提供签名、验签服务。
-
-> **Note**
->
-> 商户 API 私钥是非常敏感的信息，请妥善保管，一定要避免泄漏！
-
 为了适配开发者不同的密钥基础设施，SDK 对商户配置做了抽象。
 
-面向开发者，SDK 使用 `Config` 接受商户配置，并为 HTTP 客户端提供所需信息。
+- 面向底层 HttpClient，将配置抽象成身份认证实体 `Credential` 和应答验证实体 `Validator`。
 
-面向底层，将配置抽象成身份认证实体 `Credential` 和应答验证实体 `Validator`。
+- 面向开发者，SDK 使用 `Config` 接受商户配置，并为 HTTP 客户端提供所需的 `Credential` 和 `Validator`。
+
+如果你在你的服务内部署商户 API 私钥，只需使用 SDK 提供的 `Config` 实现类，基本的配置方法见下表。
+
+| 方法       | 说明     |
+| ------------ | ---------- |
+| merchantId(String) | 商户号  |
+| merchantSerialNumber(String) | 商户 API 证书的证书序列号 |
+| privateKey(String) | 私钥字符串 |
+| privateKey(PrivateKey) | 私钥对象 |
+| privateKeyFromPath(String) | 本地私钥文件的路径字符串 |
 
 ### 使用 RSAAutoCertificateConfig
 
+我们推荐使用 `RSAAutoCertificateConfig`，使用成本最低，效果更好。因为它提供的定时更新平台证书，消除了微信支付平台证书的人工维护。
+
+除了一般的配置方法外，它新增的配置方法见下表。
+
+| 方法       | 说明     |
+| ------------ | ---------- |
+| apiV3Key(String) | APIv3 密钥  |
+
+```java
+Config config =
+    new RSAAutoCertificateConfig.Builder()
+        .merchantId(merchantId)
+        .privateKeyFromPath(privateKeyPath)
+        .merchantSerialNumber(merchantSerialNumber)
+        .apiV3Key(apiV3key)
+        .build();
+
+// 以JsapiService为例，使用 config 初始化 service
+JsapiService service = new JsapiService.Builder().config(config).build();
+```
+
+`RSAAutoCertificateConfig` 通过 `RSAAutoCertificateProvider` 自动下载微信支付平台证书。
+`RSAAutoCertificateProvider` 会启动一个后台线程，定时更新证书（目前设计为60分钟），以实现证书过期时的新老证书平滑切换。
+
+构造 `RSAAutoCertificateConfig` 会执行首次下载。如果首次下载失败，构造将失败，并抛出异常。
+
+如果在后续更新时下载失败，则不抛出异常，并继续使用之前的证书。
+
 ### 使用 RSAConfig
+
+如果你不想使用 SDK 提供的定时更新平台证书，你可以使用 `RSAConfig` 加载本地证书。
+
+除了一般的配置方法外，它新增的配置方法见下表。
+
+| 方法       | 说明     |
+| ------------ | ---------- |
+| wechatPayCertificatesFromPath(String...) | 本地微信支付平台证书的路径，支持多个  |
+| wechatPayCertificates(String...) | 微信支付平台证书字符串，支持多个  |
+
+```java
+Config config =
+    new RSAConfig.Builder()
+        .merchantId(merchantId)
+        .privateKeyFromPath(privateKeyPath)
+        .merchantSerialNumber(merchantSerialNumber)
+        .wechatPayCertificatesFromPath(wechatPayCertificatePath)
+        .build();
+
+// 以JsapiService为例，使用 config 初始化 service
+JsapiService service = new JsapiService.Builder().config(config).build();
+```
 
 ## 网络配置
 
@@ -35,7 +85,7 @@ SDK 使用 [OkHttp](https://square.github.io/okhttp/) 作为底层的 HTTP 客�
 
 如果开发者不熟悉 OkHttp，推荐使用 SDK 封装的 DefaultHttpClientBuilder 来构造 HTTP 客户端。
 
-目前支持的网络配置项见下表。
+目前支持的网络配置方法见下表。
 
 |  方法            | 说明    | 默认值 | 更多信息 |
 |------------------|--------|----------|--------|
