@@ -63,6 +63,24 @@ JsapiService service = new JsapiService.Builder().httpclient(httpClient).build()
 
 ### 使用自定义 OkHttpClient
 
-SDK 支持使用方自定义 OkHttpClient。这样开发者可以直接从底层配置 HTTP 的行为，例如：超时、重试、[HTTP 拦截器](https://square.github.io/okhttp/features/interceptors/)。
+SDK 支持使用方自定义 OkHttpClient。这样开发者可以直接从底层更丰富地配置 HTTP 的行为，例如：超时、重试、[HTTP 拦截器](https://square.github.io/okhttp/features/interceptors/)。
+
+如何配置 OkHttpClient 请直接查阅 OkHttpClient.Builder 的[文档](https://square.github.io/okhttp/3.x/okhttp/okhttp3/OkHttpClient.Builder.html)。
+
+```java
+// 以设置 OkHttpClient 的超时为例
+OkHttpClient client = new OkHttpClient.Builder()
+    .connectTimeout(10, TimeUnit.SECONDS)
+    .writeTimeout(10, TimeUnit.SECONDS)
+    .readTimeout(30, TimeUnit.SECONDS)
+    .build();
+
+// 使用 okHttpClient() 设置自定义 OkHttpClient
+HttpClient httpClient =
+    new DefaultHttpClientBuilder()
+        .config(config)
+        .okHttpClient(client)
+        .build();
+```
 
 ### 代理配置
