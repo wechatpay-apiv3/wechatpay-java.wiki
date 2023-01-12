@@ -48,7 +48,7 @@ SDK 使用 [OkHttp](https://square.github.io/okhttp/) 作为底层的 HTTP 客�
 | `connectTimeoutMs()` |   设置新连接的默认连接超时     | 10*1000(10秒）         | [OkHttpClient/Builder/connectTimeout](https://square.github.io/okhttp/4.x/okhttp/okhttp3/-ok-http-client/-builder/connect-timeout/)       |
 | `proxy()`            |    设置客户端创建的连接时使用的 HTTP 代理    | 无         | [OkHttpClient/Builder/proxy](https://square.github.io/okhttp/4.x/okhttp/okhttp3/-ok-http-client/-builder/proxy/)       |
 
-下面的示例演示了如何使用 OkHttpClient 初始化某个具体的业务 Service。
+下面的示例演示了如何使用 DefaultHttpClientBuilder 初始化某个具体的业务 Service。
 
 ```java
 HttpClient httpClient =
@@ -61,11 +61,11 @@ HttpClient httpClient =
 JsapiService service = new JsapiService.Builder().httpclient(httpClient).build();
 ```
 
-### 使用自定义 OkHttpClient
+### 使用自定义 OkHttpClient.Builder
 
 SDK 支持使用方自定义 OkHttpClient。这样开发者可以直接从底层更丰富地配置 HTTP 的行为，例如：超时、重试、[HTTP 拦截器](https://square.github.io/okhttp/features/interceptors/)。
 
-如何配置 OkHttpClient 请直接查阅 OkHttpClient.Builder 的[文档](https://square.github.io/okhttp/3.x/okhttp/okhttp3/OkHttpClient.Builder.html)。
+下面的示例演示了如何使用 OkHttpClient.Builder 初始化。更多配置，请直接查阅 [OkHttpClient.Builder 的文档](https://square.github.io/okhttp/3.x/okhttp/okhttp3/OkHttpClient.Builder.html)。
 
 ```java
 // 以设置 OkHttpClient 的超时为例
@@ -81,6 +81,9 @@ HttpClient httpClient =
         .config(config)
         .okHttpClient(client)
         .build();
+
+使用 httpclient 初始化 service
+JsapiService service = new JsapiService.Builder().httpclient(httpClient).build();
 ```
 
 ### 代理配置
