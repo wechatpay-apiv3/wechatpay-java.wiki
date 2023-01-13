@@ -211,7 +211,7 @@ JsapiService service = new JsapiService.Builder().httpclient(httpClient).build()
       DefaultHttpClient-->RSAAutoCertificateConfig;
 ```
 
-正确的方式是使用 `RSAAutoCertificateConfig.httpClientBuilder()` 方法，由 `HttpClientBuilder` 携带网络配置初始化 `RSAAutoCertificateConfig`。`RSAAutoCertificateConfig` 会使用商户配置和网络配置，构造可用的 `HttpClient`。示例代码如下：
+正确的方式是使用 `RSAAutoCertificateConfig.Builder.httpClientBuilder()` 方法。`RSAAutoCertificateConfig` 会使用商户配置和 `httpClientBuilder` 的网络配置，构造可用的 `HttpClient`。示例代码如下：
 
 ```java
 // 设置下载自动更新证书时网络配置
