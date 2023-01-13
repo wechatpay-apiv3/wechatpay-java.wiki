@@ -160,7 +160,8 @@ JsapiService service = new JsapiService.Builder().httpclient(httpClient).build()
 
 ```mermaid
   graph LR;
-      RSAAutoCertificateConfig-->DefaultHttpClient;
+      RSAAutoCertificateConfig-->HttpClient;
+      HttpClient-->DefaultHttpClient;
       DefaultHttpClient-->RSAAutoCertificateConfig;
 ```
 
