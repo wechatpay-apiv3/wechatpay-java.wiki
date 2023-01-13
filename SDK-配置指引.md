@@ -83,20 +83,7 @@ JsapiService service = new JsapiService.Builder().httpclient(httpClient).build()
 
 它还包含一个后台线程定时更新微信支付平台证书（目前设计为60分钟），实现了当前证书过期时的新老证书平滑切换。如果在更新时下载失败，则不抛出异常，并继续使用之前的证书。
 
-代码示例如下：
-
-```java
-Config config =
-    new RSAAutoCertificateConfig.Builder()
-        .merchantId(merchantId)
-        .privateKeyFromPath(privateKeyPath)
-        .merchantSerialNumber(merchantSerialNumber)
-        .apiV3Key(apiV3key)
-        .build();
-
-// 以JsapiService为例，使用 config 初始化 service
-JsapiService service = new JsapiService.Builder().config(config).build();
-```
+[代码片段-配置商户信息](#配置商户信息) 演示了如何构造 `RSAAutoCertificateConfig` 并用它初始化一个 Service。
 
 **限制**：每个商户号只能创建一个 RSAAutoCertificateConfig。同一个商户号构造多个实例，会抛出 IllegalStateException 异常。我们建议你将配置类作为全局变量。如果你的程序是多线程，应使用多线程安全的单例模式。
 
@@ -165,26 +152,7 @@ JsapiService service = new JsapiService.Builder().httpclient(httpClient).build()
 
 SDK 支持使用方自定义 OkHttpClient。这样开发者可以直接从底层更丰富地配置 HTTP 的行为，例如：超时、重试、[HTTP 拦截器](https://square.github.io/okhttp/features/interceptors/)。
 
-下面的示例演示了如何使用 OkHttpClient.Builder 初始化。更多配置，请直接查阅 [OkHttpClient.Builder 的文档](https://square.github.io/okhttp/3.x/okhttp/okhttp3/OkHttpClient.Builder.html)。
-
-```java
-// 以设置 OkHttpClient 的超时为例
-OkHttpClient client = new OkHttpClient.Builder()
-    .connectTimeout(10, TimeUnit.SECONDS)
-    .writeTimeout(10, TimeUnit.SECONDS)
-    .readTimeout(30, TimeUnit.SECONDS)
-    .build();
-
-// 使用 okHttpClient() 设置自定义 OkHttpClient
-HttpClient httpClient =
-    new DefaultHttpClientBuilder()
-        .config(config)
-        .okHttpClient(client)
-        .build();
-
-// 使用 httpclient 初始化 service
-JsapiService service = new JsapiService.Builder().httpclient(httpClient).build();
-```
+[代码片段-配置超时](#配置超时) 演示了如何使用 OkHttpClient.Builder 初始化。更多配置，请直接查阅 [OkHttpClient.Builder 的文档](https://square.github.io/okhttp/3.x/okhttp/okhttp3/OkHttpClient.Builder.html)。
 
 ## 代理配置（待发布）
 
