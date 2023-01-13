@@ -10,10 +10,11 @@
 为了适配开发者不同的密钥基础设施，SDK 对商户配置做了抽象。
 
 - 面向底层 HttpClient，将配置抽象成身份认证实体 `Credential` 和应答验证实体 `Validator`。
-
 - 面向开发者，SDK 使用 `Config` 接受商户配置，并为 HTTP 客户端提供所需的 `Credential` 和 `Validator`。
 
-如果你在你的服务内部署商户 API 私钥，只需使用 SDK 提供的 `Config` 实现类，基本的配置方法见下表。
+如果你在你的服务内部署商户 API 私钥，可使用 SDK 提供的 `Config` 实现类。
+
+因为配置项众多导致构造函数有多个参数，`Config` 实现都采用了[生成器（Builder）模式](https://zh.m.wikipedia.org/zh-hans/%E7%94%9F%E6%88%90%E5%99%A8%E6%A8%A1%E5%BC%8F)。Builder 提供了以下配置方法：
 
 | 方法       | 说明     |
 | ------------ | ---------- |
@@ -23,18 +24,20 @@
 | privateKey(PrivateKey) | 私钥对象 |
 | privateKeyFromPath(String) | 本地私钥文件的路径字符串 |
 
+不过，以上商户配置还不够。为了验证 API 应答签名，SDK 还需要微信支付平台证书。根据不同的平台证书提供方式，SDK 提供了两种 `Config` 实现类：
+
+- `RSAConfig`。由 SDK 使用方，即商户开发者，提供本地微信支付平台证书，并在证书过期前人工更新证书。
+- `RSAAutoCertificateConfig`。由 SDK 自动下载，并定时更新微信支付平台证书。
+
 ### 使用 RSAAutoCertificateConfig
 
-我们推荐使用效果更好，成本更低的 `RSAAutoCertificateConfig`。它包含一个后台线程定时更新证书（目前设计为60分钟），实现了证书下载和过期时的新老证书平滑切换，从而消除了微信支付平台证书的人工维护。
+我们推荐使用 `RSAAutoCertificateConfig`，因为它无需开发者人工维护微信支付平台证书，使用更简单更可靠。
 
-构造 `RSAAutoCertificateConfig` 会执行首次下载。如果首次下载失败，构造将失败，并抛出异常。如果在后续更新时下载失败，则不抛出异常，并继续使用之前的证书。
+`RSAAutoCertificateConfig` 在构造时会首次下载证书。如果首次下载失败，构造将失败，并抛出异常。
 
-除了一般的配置方法外，它新增的配置方法见下表。
+它还包含一个后台线程定时更新微信支付平台证书（目前设计为60分钟），实现了当前证书过期时的新老证书平滑切换。如果在更新时下载失败，则不抛出异常，并继续使用之前的证书。
 
-| 方法       | 说明     |
-| ------------ | ---------- |
-| apiV3Key(String) | APIv3 密钥  |
-| httpClientBuilder() | 见后 |
+代码示例如下：
 
 ```java
 Config config =
@@ -49,16 +52,18 @@ Config config =
 JsapiService service = new JsapiService.Builder().config(config).build();
 ```
 
-### 使用 RSAConfig
-
-如果你不想使用 SDK 提供的定时更新平台证书，你可以使用 `RSAConfig` 加载本地证书。
-
-除了一般的配置方法外，它新增的配置方法见下表。
+`RSAAutoCertificateConfig.Builder` 增加的配置方法见下表。
 
 | 方法       | 说明     |
 | ------------ | ---------- |
-| wechatPayCertificatesFromPath(String...) | 本地微信支付平台证书的路径，支持多个  |
-| wechatPayCertificates(String...) | 微信支付平台证书字符串，支持多个  |
+| apiV3Key(String) | APIv3 密钥  |
+| httpClientBuilder() | 见后 |
+
+**限制**：每个商户号只能创建一个 RSAAutoCertificateConfig。同一个商户号构造多个实例，会抛出 IllegalStateException 异常。我们建议你将配置类作为全局变量。如果你的程序是多线程，应使用多线程安全的单例模式。
+
+### 使用 RSAConfig
+
+如果你不想使用 SDK 提供的定时更新平台证书，你可以使用 `RSAConfig` 加载本地证书。
 
 ```java
 Config config =
@@ -72,6 +77,13 @@ Config config =
 // 以JsapiService为例，使用 config 初始化 service
 JsapiService service = new JsapiService.Builder().config(config).build();
 ```
+
+除了一般的配置方法外，它新增的配置方法见下表。
+
+| 方法       | 说明     |
+| ------------ | ---------- |
+| wechatPayCertificatesFromPath(String...) | 本地微信支付平台证书的路径，支持多个  |
+| wechatPayCertificates(String...) | 微信支付平台证书字符串，支持多个  |
 
 ## 网络配置
 
