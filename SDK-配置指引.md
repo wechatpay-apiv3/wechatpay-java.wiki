@@ -194,7 +194,7 @@ JsapiService service = new JsapiService.Builder()
         .build();
 ```
 
-如果在业务请求时，你希望使用一组新的网络配置，只需要用将 `RSAAutoCertificateConfig` 作为 Config 重新构造 `DefaultHttpClient`。这样，下载证书会使用之前的网络配置，而在业务请求时使用新的网络配置。
+如果在业务请求时，你希望使用一组新的[网络配置](#网络配置)，只需要将得到的 config 作为商户配置。这样，下载证书会使用之前的网络配置，而在业务请求时使用新的网络配置。
 
 ```java
 // case2: 如果希望另外设置 API 请求的网络配置，可以这样构造 Service
