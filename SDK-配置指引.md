@@ -52,14 +52,14 @@ Config config =
 JsapiService service = new JsapiService.Builder().config(config).build();
 ```
 
+**限制**：每个商户号只能创建一个 RSAAutoCertificateConfig。同一个商户号构造多个实例，会抛出 IllegalStateException 异常。我们建议你将配置类作为全局变量。如果你的程序是多线程，应使用多线程安全的单例模式。
+
 `RSAAutoCertificateConfig.Builder` 增加的配置方法见下表。
 
 | 方法       | 说明     |
 | ------------ | ---------- |
 | apiV3Key(String) | APIv3 密钥  |
 | httpClientBuilder() | 见后 |
-
-**限制**：每个商户号只能创建一个 RSAAutoCertificateConfig。同一个商户号构造多个实例，会抛出 IllegalStateException 异常。我们建议你将配置类作为全局变量。如果你的程序是多线程，应使用多线程安全的单例模式。
 
 ### 使用 RSAConfig
 
@@ -136,8 +136,74 @@ HttpClient httpClient =
         .okHttpClient(client)
         .build();
 
-使用 httpclient 初始化 service
+// 使用 httpclient 初始化 service
 JsapiService service = new JsapiService.Builder().httpclient(httpClient).build();
 ```
 
-### 代理配置
+## 代理配置
+
+很多开发者的网络环境限制了访问外网需经过代理。SDK 在 `DefaultHttpClientBuilder` 中提供了 `proxy()` 方法。
+
+```java
+// 使用 proxy 设置代理
+HttpClient httpClient =
+    new DefaultHttpClientBuilder()
+        .config(config)
+        .proxy(new Proxy(Type.SOCKS, new InetSocketAddress("localhost", 8099))
+        .build();
+
+// 使用 httpclient 初始化 service
+JsapiService service = new JsapiService.Builder().httpclient(httpClient).build();
+```
+
+但是，这种方式不适用于自动更新证书的 `RSAAutoCertificateConfig`。因为 `RSAAutoCertificateConfig` 自身就需要一个可用的 `HttpClient`，跟 `DefaultHttpClient` 产生了循环依赖。
+
+```mermaid
+  graph LR;
+      RSAAutoCertificateConfig-->DefaultHttpClient;
+      DefaultHttpClient-->RSAAutoCertificateConfig;
+```
+
+正确的方式是使用 `RSAAutoCertificateConfig.httpClientBuilder()` 方法，由 `HttpClientBuilder` 携带网络配置初始化 `RSAAutoCertificateConfig`。`RSAAutoCertificateConfig` 会使用商户配置和网络配置，构造可用的 `HttpClient`。示例代码如下：
+
+```java
+// 设置下载自动更新证书时网络配置
+DefaultHttpClientBuilder clientBuilder = 
+    new DefaultHttpClientBuilder()
+        .proxy(new Proxy(Type.SOCKS, new InetSocketAddress("localhost", 8099));
+
+// 设置商户配置，并使用 httpClientBuilder 设置 HttpClient 所需的网络配置
+Config config =
+    new RSAAutoCertificateConfig.Builder()
+        .merchantId(merchantId)
+        .privateKeyFromPath(privateKeyPath)
+        .merchantSerialNumber(merchantSerialNumber)
+        .apiV3Key(apiV3key)
+        .httpClientBuilder(clientBuilder)
+        .build();
+```
+
+这样，`RSAAutoCertificateConfig` 会使用 `clientBuilder` 的网络配置，包括代理配置。
+
+如果在业务请求时，你希望沿用下载证书时的网络配置，可直接使用 `Config` 构造 Service。
+
+```java
+// case1: 继续使用网络配置，直接构造 Service 
+JsapiService service = new JsapiService.Builder()
+        .config(config)
+        .build();
+```
+
+如果在业务请求时，你希望使用一组新的网络配置，只需要用将 `RSAAutoCertificateConfig` 作为 Config 重新构造 `DefaultHttpClient`。这样，下载证书会使用之前的网络配置，而在业务请求时使用新的网络配置。
+
+```java
+// case2: 如果希望另外设置 API 请求的网络配置，可以这样构造 Service
+HttpClient httpClient = new DefaultHttpClientBuilder.Builder()
+        .config(config)
+        .proxy(new Proxy(Type.SOCKS, new InetSocketAddress("localhost", 8099)))
+        .connectTimeoutMs(10 * 1000)
+        .build()
+JsapiService service = new JsapiService.Builder()
+        .httpClient(httpClient)
+        .build();
+```
