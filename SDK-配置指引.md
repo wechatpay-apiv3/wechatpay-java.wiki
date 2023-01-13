@@ -59,7 +59,7 @@ JsapiService service = new JsapiService.Builder().config(config).build();
 | 方法       | 说明     |
 | ------------ | ---------- |
 | apiV3Key(String) | APIv3 密钥  |
-| httpClientBuilder() | 见后 |
+| httpClientBuilder() | 见[代理配置](#代理配置) |
 
 ### 使用 RSAConfig
 
