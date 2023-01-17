@@ -74,11 +74,11 @@ JsapiService service = new JsapiService.Builder().config(config).build();
 
 ## 网络配置
 
-SDK 使用 [OkHttp](https://square.github.io/okhttp/) 作为底层的 HTTP 客户端。
+跟商户配置一样，HTTP 客户端也采用了生成器模式，网络配置通过生成器设置。
 
 ### 使用 DefaultHttpClientBuilder
 
-如果开发者不熟悉 OkHttp，推荐使用 SDK 封装的 DefaultHttpClientBuilder 来构造 HTTP 客户端。
+SDK 使用 [OkHttp](https://square.github.io/okhttp/) 作为底层的 HTTP 客户端。如果开发者不熟悉 OkHttp，推荐使用 SDK 封装的 DefaultHttpClientBuilder 来构造 HTTP 客户端。
 
 目前支持的网络配置方法见下表。
 
@@ -102,11 +102,38 @@ HttpClient httpClient =
 JsapiService service = new JsapiService.Builder().httpclient(httpClient).build();
 ```
 
+PS：由于微信支付 API 请求需要签名和验签，HTTP 客户端的运行也依赖了商户配置。所以，除了网络配置外，生成器还提供了设置商户配置的方法 `DefaultHttpClientBuilder.config()`。
+
 ### 使用自定义 OkHttpClient.Builder
 
-SDK 支持使用方自定义 OkHttpClient。这样开发者可以直接从底层更丰富地配置 HTTP 的行为，例如：超时、重试、[HTTP 拦截器](https://square.github.io/okhttp/features/interceptors/)。
+SDK 支持使用方自定义 OkHttpClient。这样开发者可以直接从底层更丰富地配置 HTTP 客户端的行为，例如：超时、重试、[HTTP 拦截器](https://square.github.io/okhttp/features/interceptors/)。
 
-[代码片段-配置超时](#配置超时) 演示了如何使用 OkHttpClient.Builder 初始化。更多配置，请直接查阅 [OkHttpClient.Builder 的文档](https://square.github.io/okhttp/3.x/okhttp/okhttp3/OkHttpClient.Builder.html)。
+下面的代码演示了如何使用 OkHttpClient.Builder 配置超时。更多配置，请直接查阅 [OkHttpClient.Builder 的文档](https://square.github.io/okhttp/3.x/okhttp/okhttp3/OkHttpClient.Builder.html)。
+
+```java
+Config config =
+    new RSAAutoCertificateConfig.Builder()
+        .merchantId(merchantId)
+        .privateKeyFromPath(privateKeyPath)
+        .merchantSerialNumber(merchantSerialNumber)
+        .apiV3Key(apiV3key)
+        .build();
+
+OkHttpClient client = new OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .writeTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build();
+
+HttpClient httpClient =
+    new DefaultHttpClientBuilder()
+        .config(config)
+        .okHttpClient(okHttpClient)
+        .build();
+
+// 以JsapiService为例，使用 httpclient 初始化 service
+JsapiService service = new JsapiService.Builder().httpclient(httpClient).build();
+```
 
 ## 代理配置（待发布）
 
@@ -124,7 +151,7 @@ HttpClient httpClient =
 JsapiService service = new JsapiService.Builder().httpclient(httpClient).build();
 ```
 
-但是，这种方式不适用于自动更新证书的 `RSAAutoCertificateConfig`。因为 `RSAAutoCertificateConfig` 自身就需要一个可用的 `HttpClient`，跟 `DefaultHttpClient` 产生了循环依赖。
+但是，这种方式不适用于自动更新证书的 `RSAAutoCertificateConfig`。因为 `RSAAutoCertificateConfig` 自身就需要一个可用的 HTTP 客户端，跟 `DefaultHttpClient` 产生了循环依赖。
 
 ```mermaid
   graph LR;
@@ -133,7 +160,9 @@ JsapiService service = new JsapiService.Builder().httpclient(httpClient).build()
       DefaultHttpClient-->RSAAutoCertificateConfig;
 ```
 
-正确的方式是使用 `RSAAutoCertificateConfig.Builder.httpClientBuilder()` 方法。`RSAAutoCertificateConfig` 会使用商户配置和 `httpClientBuilder` 的网络配置，构造可用的 `HttpClient`。示例代码如下：
+正确的方式是使用 `RSAAutoCertificateConfig.Builder.httpClientBuilder()` 方法，通过 `HttpClientBuilder` 将网络配置传递给证书下载器。
+
+示例代码如下：
 
 ```java
 // 设置下载自动更新证书时网络配置
@@ -152,18 +181,19 @@ Config config =
         .build();
 ```
 
-这样，`RSAAutoCertificateConfig` 会使用 `clientBuilder` 的网络配置，包括代理配置。
+这样，`RSAAutoCertificateConfig` 会使用 `clientBuilder` 提供的网络配置，包括代理配置。
 
-如果在业务请求时，你希望沿用下载证书时的网络配置，可直接使用 `Config` 构造 Service。
+接下来，如果在业务请求时，你希望沿用下载证书时的商户配置和网络配置，只需将新得到的 `Config` 设置到 `clientBuilder` 中，得到 Service 可用的 HTTP 客户端。
 
 ```java
-// case1: 继续使用网络配置，直接构造 Service 
+// case1: 继续使用网络配置 
+clientBuilder.config(config);
 JsapiService service = new JsapiService.Builder()
-        .config(config)
+        .httpclient(clientBuilder.build())
         .build();
 ```
 
-如果在业务请求时，你希望使用一组新的[网络配置](#网络配置)，只需要将得到的 config 作为商户配置。这样，下载证书会使用之前的网络配置，而在业务请求时使用新的网络配置。
+如果在业务请求时，你希望使用一组新的网络配置，那么你可以将 `Config` 设置到新的 `HttpClientBuilder` 中，重新构造 HTTP 客户端。这样，下载证书会使用之前的网络配置，而在业务请求时使用新的网络配置。
 
 ```java
 // case2: 如果希望另外设置 API 请求的网络配置，可以这样构造 Service
