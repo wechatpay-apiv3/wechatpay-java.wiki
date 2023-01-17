@@ -139,7 +139,7 @@ JsapiService service = new JsapiService.Builder().httpclient(httpClient).build()
 // 设置下载自动更新证书时网络配置
 DefaultHttpClientBuilder clientBuilder = 
     new DefaultHttpClientBuilder()
-        .proxy(new Proxy(Type.SOCKS, new InetSocketAddress("localhost", 8099));
+        .proxy(new Proxy(Proxy.Type.HTTP, new InetSocketAddress("localhost", 8099));
 
 // 设置商户配置，并使用 httpClientBuilder 设置 HttpClient 所需的网络配置
 Config config =
@@ -169,7 +169,7 @@ JsapiService service = new JsapiService.Builder()
 // case2: 如果希望另外设置 API 请求的网络配置，可以这样构造 Service
 HttpClient httpClient = new DefaultHttpClientBuilder.Builder()
         .config(config)
-        .proxy(new Proxy(Type.SOCKS, new InetSocketAddress("localhost", 8099)))
+        .proxy(new Proxy(Proxy.Type.HTTP, new InetSocketAddress("localhost", 8099)))
         .connectTimeoutMs(10 * 1000)
         .build()
 JsapiService service = new JsapiService.Builder()
