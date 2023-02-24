@@ -135,7 +135,7 @@ HttpClient httpClient =
 JsapiService service = new JsapiService.Builder().httpclient(httpClient).build();
 ```
 
-## 代理配置（待发布）
+## 代理配置（v0.2.6起开始支持）
 
 很多开发者的网络环境限制了访问外网需经过代理。SDK 在 `DefaultHttpClientBuilder` 中提供了 `proxy()` 方法。
 
